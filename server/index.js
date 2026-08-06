@@ -1,4 +1,4 @@
-// EMZY Server - index.js
+// EMZY Server - index.js (updated)
 // Simple Express scaffold to accept bundles and manage bot tasks.
 
 const express = require('express')
@@ -7,6 +7,8 @@ const fs = require('fs')
 const path = require('path')
 const { v4: uuidv4 } = require('uuid')
 const multer = require('multer')
+
+const qroqAdapter = require('./adapters/qroq')
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -20,9 +22,10 @@ const upload = multer({ dest: path.join(STORAGE_DIR, 'uploads') })
 const bots = {} // in-memory bots map for scaffold
 const tasks = {}
 
-// Simple middleware to read x-emzy-key header (EMZY AI key placeholder)
+// Simple middleware to read x-emzy-key or x-qroq-key header (AI key placeholders)
 app.use((req, res, next) => {
   req.emzyKey = req.header('x-emzy-key') || process.env.EMZY_API_KEY || null
+  req.qroqKey = req.header('x-qroq-key') || process.env.QROQ_API_KEY || null
   next()
 })
 
@@ -133,11 +136,16 @@ app.get('/api/logs/:id', (req, res) => {
   res.type('text/plain').send(`Log for ${id}\n[${new Date().toISOString()}] placeholder log entry`)
 })
 
-// EMZY adapter test route
-app.post('/api/emzy/chat', (req, res) => {
+// Qroq adapter test route
+app.post('/api/qroq/chat', async (req, res) => {
   const prompt = req.body.prompt || ''
-  // In a real adapter we would call EMZY API using req.emzyKey
-  res.json({ reply: `EMZY (simulated) received prompt length ${prompt.length}`, echo: prompt })
+  const apiKey = req.qroqKey
+  try {
+    const reply = await qroqAdapter.callQroq(apiKey, prompt)
+    res.json({ reply: reply.text, echo: prompt })
+  } catch (e) {
+    res.status(500).json({ error: e.message })
+  }
 })
 
 app.listen(PORT, () => console.log(`EMZY server scaffold listening on ${PORT}`))
