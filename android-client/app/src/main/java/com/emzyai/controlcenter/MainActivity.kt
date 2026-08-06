@@ -18,12 +18,14 @@ import java.io.IOException
 class MainActivity : AppCompatActivity() {
     private lateinit var endpointEdit: EditText
     private lateinit var apiKeyEdit: EditText
+    private lateinit var channelLinkEdit: EditText
     private lateinit var codeEdit: EditText
     private lateinit var statusView: TextView
     private lateinit var localRunSwitch: Switch
     private lateinit var usePhoneDataSwitch: Switch
     private lateinit var forwardMediaSwitch: Switch
     private lateinit var startHostButton: Button
+    private lateinit var broadcastButton: Button
     private val PREFS = "emzy_prefs"
     private val BUNDLE_FILE = "active_bundle.json"
     private val ACTIVATION_FILE = "activation_codes.json"
@@ -45,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
         endpointEdit = EditText(this).apply { hint = "Host API endpoint (https://...)" }
         apiKeyEdit = EditText(this).apply { hint = "Qroq API Key (paste later)" }
+        channelLinkEdit = EditText(this).apply { hint = "WhatsApp Channel Link (editable)" }
         codeEdit = EditText(this).apply { hint = "Paste code bundle (JSON or ZIP base64) here"; minLines = 12 }
         statusView = TextView(this).apply { text = "Status: idle" }
 
@@ -58,18 +61,21 @@ class MainActivity : AppCompatActivity() {
         val btnDeploy = Button(this).apply { text = "Deploy"; setOnClickListener { deployBundle() } }
 
         startHostButton = Button(this).apply { text = "Start Local Host"; setOnClickListener { toggleLocalHost() } }
+        broadcastButton = Button(this).apply { text = "Broadcast Message"; setOnClickListener { openBroadcast() } }
 
         val activationInput = EditText(this).apply { hint = "Enter activation code" }
         val btnActivate = Button(this).apply { text = "Activate"; setOnClickListener { activateCode(activationInput.text.toString()) } }
 
         layout.addView(endpointEdit)
         layout.addView(apiKeyEdit)
+        layout.addView(channelLinkEdit)
         layout.addView(codeEdit)
 
         layout.addView(localRunSwitch)
         layout.addView(usePhoneDataSwitch)
         layout.addView(forwardMediaSwitch)
         layout.addView(startHostButton)
+        layout.addView(broadcastButton)
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(btnSave)
@@ -94,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         endpointEdit.setText(prefs.getString("endpoint", ""))
         apiKeyEdit.setText(prefs.getString("apikey", ""))
+        channelLinkEdit.setText(prefs.getString("channel_link", "https://whatsapp.com/channel/0029Vb7oP6vFCCoSftPqPG1n"))
         localRunSwitch.isChecked = prefs.getBoolean("local_run", true)
         usePhoneDataSwitch.isChecked = prefs.getBoolean("use_phone_data", true)
         forwardMediaSwitch.isChecked = prefs.getBoolean("forward_media", true)
@@ -103,6 +110,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         prefs.putString("endpoint", endpointEdit.text.toString())
         prefs.putString("apikey", apiKeyEdit.text.toString())
+        prefs.putString("channel_link", channelLinkEdit.text.toString())
         prefs.putBoolean("local_run", localRunSwitch.isChecked)
         prefs.putBoolean("use_phone_data", usePhoneDataSwitch.isChecked)
         prefs.putBoolean("forward_media", forwardMediaSwitch.isChecked)
@@ -229,5 +237,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateHostButton() {
         startHostButton.text = if (localServer == null) "Start Local Host" else "Stop Local Host"
+    }
+
+    private fun openBroadcast() {
+        saveSettings()
+        val intent = Intent(this, BroadcastActivity::class.java)
+        startActivity(intent)
     }
 }

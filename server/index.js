@@ -1,5 +1,4 @@
-// EMZY Server - index.js (updated)
-// Simple Express scaffold to accept bundles and manage bot tasks.
+// EMZY Server - index.js (broadcast route added)
 
 const express = require('express')
 const bodyParser = require('body-parser')
@@ -16,7 +15,7 @@ const STORAGE_DIR = process.env.STORAGE_DIR || path.join(__dirname, 'storage')
 
 if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true })
 
-app.use(bodyParser.json({ limit: '50mb' }))
+app.use(bodyParser.json({ limit: '100mb' }))
 app.use(bodyParser.urlencoded({ extended: true }))
 const upload = multer({ dest: path.join(STORAGE_DIR, 'uploads') })
 const bots = {} // in-memory bots map for scaffold
@@ -101,6 +100,29 @@ app.post('/api/bots/:id/deploy', (req, res) => {
   fs.writeFileSync(path.join(dir, 'bundle.json'), JSON.stringify(bundle))
   bots[id].lastDeploy = Date.now()
   res.json({ ok: true, bot: bots[id] })
+})
+
+// Broadcast endpoint - send a message to selected bots (simulated)
+app.post('/api/broadcast', (req, res) => {
+  const message = req.body.message
+  if (!message) return res.status(400).json({ error: 'message required' })
+  const targetBots = req.body.bots && Array.isArray(req.body.bots) && req.body.bots.length ? req.body.bots : Object.keys(bots)
+  const channel = req.body.channel || null
+  const results = []
+  targetBots.forEach(bid => {
+    if (!bots[bid]) {
+      results.push({ bot: bid, status: 'not_found' })
+      return
+    }
+    // Simulate dispatch: write to a per-bot log in storage
+    const logDir = path.join(STORAGE_DIR, 'logs')
+    if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true })
+    const entry = { ts: Date.now(), bot: bid, message, channel }
+    const fname = path.join(logDir, `${bid}.log`)
+    fs.appendFileSync(fname, JSON.stringify(entry) + '\n')
+    results.push({ bot: bid, status: 'queued' })
+  })
+  res.json({ ok: true, results })
 })
 
 // Tasks: download or gitclone placeholders
