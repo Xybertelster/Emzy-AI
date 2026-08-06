@@ -1,0 +1,9 @@
+{
+  "name": "server-seed-commands",
+  "version": "1.0.0",
+  "description": "Helper used to generate many command stubs for the EMZY system",
+  "main": "generate_commands.js",
+  "scripts": {
+    "generate": "node scripts/generate_commands.js 600"
+  }
+}

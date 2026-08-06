@@ -1,0 +1,9 @@
+{
+  "commands": [
+    {"id":"cmd_1","name":"command_1","description":"Auto-generated command stub #1","enabled":true},
+    {"id":"cmd_2","name":"command_2","description":"Auto-generated command stub #2","enabled":true},
+    {"id":"cmd_3","name":"command_3","description":"Auto-generated command stub #3","enabled":true},
+    {"id":"cmd_4","name":"command_4","description":"Auto-generated command stub #4","enabled":true},
+    {"id":"cmd_5","name":"command_5","description":"Auto-generated command stub #5","enabled":true}
+  ]
+}
