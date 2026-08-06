@@ -8,6 +8,12 @@
         android:allowBackup="true"
         android:label="EMZY AI"
         android:supportsRtl="true">
+
+        <!-- AdMob: replace the value with your AdMob App ID in Settings or here -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY" />
+
         <activity android:name=".BroadcastActivity" />
         <activity android:name=".MultiFileEditorActivity" />
         <activity android:name=".CommandRegistryActivity" />

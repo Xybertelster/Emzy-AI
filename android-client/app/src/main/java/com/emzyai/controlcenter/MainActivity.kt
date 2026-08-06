@@ -2,18 +2,25 @@ package com.emzyai.controlcenter
 
 import android.app.Activity
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.*
 import java.io.File
 import java.io.IOException
+
+// AdMob imports
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
 
 class MainActivity : AppCompatActivity() {
     private lateinit var endpointEdit: EditText
@@ -26,6 +33,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var forwardMediaSwitch: Switch
     private lateinit var startHostButton: Button
     private lateinit var broadcastButton: Button
+    private var adView: AdView? = null
+
     private val PREFS = "emzy_prefs"
     private val BUNDLE_FILE = "active_bundle.json"
     private val ACTIVATION_FILE = "activation_codes.json"
@@ -58,10 +67,10 @@ class MainActivity : AppCompatActivity() {
         val btnSave = Button(this).apply { text = "Save"; setOnClickListener { saveBundle() } }
         val btnLoad = Button(this).apply { text = "Load"; setOnClickListener { loadBundle() } }
         val btnExport = Button(this).apply { text = "Export"; setOnClickListener { exportBundle() } }
-        val btnDeploy = Button(this).apply { text = "Deploy"; setOnClickListener { deployBundle() } }
+        val btnDeploy = Button(this).apply { text = "Deploy"; setOnClickListener { checkPasswordThen { deployBundle() } } }
 
-        startHostButton = Button(this).apply { text = "Start Local Host"; setOnClickListener { toggleLocalHost() } }
-        broadcastButton = Button(this).apply { text = "Broadcast Message"; setOnClickListener { openBroadcast() } }
+        startHostButton = Button(this).apply { text = "Start Local Host"; setOnClickListener { checkPasswordThen { toggleLocalHost() } } }
+        broadcastButton = Button(this).apply { text = "Broadcast Message"; setOnClickListener { checkPasswordThen { openBroadcast() } } }
 
         val activationInput = EditText(this).apply { hint = "Enter activation code" }
         val btnActivate = Button(this).apply { text = "Activate"; setOnClickListener { activateCode(activationInput.text.toString()) } }
@@ -88,12 +97,50 @@ class MainActivity : AppCompatActivity() {
         layout.addView(btnActivate)
         layout.addView(statusView)
 
+        // Placeholder for AdMob banner (will be added programmatically if configured)
+        val adContainer = FrameLayout(this).apply { id = View.generateViewId() }
+        layout.addView(adContainer)
+
         setContentView(layout)
 
         restoreSettings()
+        ensureDefaultPassword()
         loadBundle()
         loadActivationCodes()
         updateHostButton()
+        initAdMobIfConfigured()
+    }
+
+    private fun ensureDefaultPassword() {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains("admin_password")) {
+            // store the password user provided earlier; defaulting to Emmanuel182 as requested
+            prefs.edit().putString("admin_password", "Emmanuel182").apply()
+        }
+    }
+
+    private fun initAdMobIfConfigured() {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val appId = prefs.getString("ad_app_id", null)
+        val adUnit = prefs.getString("ad_unit_id", null)
+        if (!appId.isNullOrEmpty() && !adUnit.isNullOrEmpty()) {
+            try {
+                MobileAds.initialize(this) { }
+                // create a banner AdView programmatically
+                val adRequest = AdRequest.Builder().build()
+                adView = AdView(this).apply {
+                    adSize = com.google.android.gms.ads.AdSize.BANNER
+                    adUnitId = adUnit
+                }
+                // add to the root content view (last child)
+                val root = findViewById<FrameLayout>(android.R.id.content)
+                root.addView(adView)
+                adView?.loadAd(adRequest)
+                Log.i("MainActivity", "AdMob initialized with adUnit: $adUnit")
+            } catch (e: Exception) {
+                Log.w("MainActivity", "AdMob init failed: ${e.message}")
+            }
+        }
     }
 
     private fun restoreSettings() {
@@ -206,6 +253,27 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.w("MainActivity", "No activation codes asset found: ${e.message}")
         }
+    }
+
+    private fun checkPasswordThen(action: () -> Unit) {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val saved = prefs.getString("admin_password", "Emmanuel182") ?: "Emmanuel182"
+        val input = EditText(this)
+        input.hint = "Enter admin password"
+        AlertDialog.Builder(this)
+            .setTitle("Admin password required")
+            .setView(input)
+            .setPositiveButton("OK") { dialog, _ ->
+                val entered = input.text.toString()
+                if (entered == saved) {
+                    action()
+                } else {
+                    Toast.makeText(this, "Incorrect password", Toast.LENGTH_SHORT).show()
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
+            .show()
     }
 
     private fun toggleLocalHost() {
