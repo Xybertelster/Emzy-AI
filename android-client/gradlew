@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -e
+# Minimal gradlew shim: prefer system 'gradle' if available, otherwise install it.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if command -v gradle >/dev/null 2>&1; then
+  exec gradle "$@"
+else
+  echo "Gradle not found on PATH. Installing system Gradle (apt)..."
+  sudo apt-get update -y
+  sudo apt-get install -y gradle
+  exec gradle "$@"
+fi
